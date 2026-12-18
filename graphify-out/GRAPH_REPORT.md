@@ -1,14 +1,19 @@
-# Graph Report - arcSDKexercise  (2026-12-15)
+# Graph Report - arcSDKexercise  (2026-12-17)
 
 ## Corpus Check
-- 62 files · ~37,753 words
+- 69 files · ~47,358 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .tsbuildinfo 2, .example 1)
 
 ## Summary
-- 524 nodes · 901 edges · 32 communities (29 shown, 3 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.88)
+- 581 nodes · 1102 edges · 33 communities (29 shown, 4 thin omitted)
+- Extraction: 91% EXTRACTED · 9% INFERRED · 0% AMBIGUOUS · INFERRED: 104 edges (avg confidence: 0.93)
 - Token cost: 0 input · 0 output
+
+## Graph Freshness
+- Built from commit: `c424b52d`
+- Run `git rev-parse HEAD` and compare to check if the graph is stale.
+- Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - App.tsx
@@ -35,58 +40,59 @@
 - [CHECKLIST TYPE] Checklist: [FEATURE NAME]
 - tsconfig.json
 - dev.sh
-- Core Principles
+- solutionAgent.ts
 - agentProxy.ts
 - eslint.config.js
 - package.json
 - react
 - @playwright/test
-- @mlc-ai/web-llm
+- ArcGIS Solutions AI Validator
+- vitest
 
 ## God Nodes (most connected - your core abstractions)
-1. `compilerOptions` - 18 edges
-2. `runSolutionAgent()` - 16 edges
-3. `compilerOptions` - 15 edges
-4. `App()` - 14 edges
-5. `validateWhereClause()` - 13 edges
-6. `LayerFieldSchema` - 13 edges
-7. `LayerRuntimeState` - 13 edges
-8. `SelectedPoint` - 13 edges
-9. `Tasks: [FEATURE NAME]` - 13 edges
-10. `LayerId` - 12 edges
+1. `P1 — High-Impact Bugs, State Sync, CI Portability & Core Tests` - 26 edges
+2. `P2 — Architecture Decomposition, Deep Coverage & Governance Alignment` - 23 edges
+3. `runSolutionAgent()` - 19 edges
+4. `App()` - 18 edges
+5. `compilerOptions` - 18 edges
+6. `handleAgentProxyRequest()` - 17 edges
+7. `validateWhereClause()` - 16 edges
+8. `P0 — Critical Security, Guardrail Integrity & Production Correctness` - 15 edges
+9. `compilerOptions` - 15 edges
+10. `parseStructuredLLMResponse()` - 14 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `III. Zero-API-Key & Offline-Ready Baseline` --references--> `planMockToolCalls()`  [INFERRED]
   .specify/memory/constitution.md → src/ai/solutionAgent.ts
-- `I. Guardrail-First AI Tool Execution (Non-Negotiable)` --references--> `validateWhereClause()`  [INFERRED]
-  .specify/memory/constitution.md → src/ai/validator.ts
-- `I. Guardrail-First AI Tool Execution (Non-Negotiable)` --references--> `validateRawToolCallInput()`  [INFERRED]
-  .specify/memory/constitution.md → src/ai/validator.ts
 - `AI Backends & Prompt Fine-Tuning` --references--> `parseStructuredLLMResponse()`  [INFERRED]
   README.md → src/ai/validator.ts
-- `II. Synchronized GIS & Solution State` --references--> `ArcGISMapHandle`  [INFERRED]
-  .specify/memory/constitution.md → src/components/ArcGISMapViewer.tsx
+- `P1 — High-Impact Bugs, State Sync, CI Portability & Core Tests` --references--> `POST()`  [INFERRED]
+  ROADMAP.md → api/agent.ts
+- `P0 — Critical Security, Guardrail Integrity & Production Correctness` --references--> `AgentProxyRequestBody`  [INFERRED]
+  ROADMAP.md → server/agentProxy.ts
+- `P1 — High-Impact Bugs, State Sync, CI Portability & Core Tests` --references--> `getServerProxyHealth()`  [INFERRED]
+  ROADMAP.md → server/agentProxy.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (32 total, 3 thin omitted)
+## Communities (33 total, 4 thin omitted)
 
 ### Community 0 - "App.tsx"
-Cohesion: 0.07
-Nodes (71): II. Synchronized GIS & Solution State, buildDefaultSystemPrompt(), PromptContext, VALIDATION_SCENARIOS, AgentContext, AgentRunOptions, executeValidatedToolCalls(), getDefaultAIProviderConfig() (+63 more)
+Cohesion: 0.09
+Nodes (54): react, AgentProxyRequestBody, II. Synchronized GIS & Solution State, PromptContext, VALIDATION_SCENARIOS, AgentContext, AgentRunOptions, AIAssistantPanelProps (+46 more)
 
 ### Community 1 - "devDependencies"
-Cohesion: 0.12
-Nodes (15): devDependencies, eslint@^9.39.0, tsx@^4.23.16, @types/node@^26.6.12, @types/react-dom@^19.1.2, typescript@^5.8.3, vite@^6.3.5, vitest@^3.2.4 (+7 more)
+Cohesion: 0.15
+Nodes (13): devDependencies, eslint@^9.39.0, tsx@^4.23.16, @types/node@^26.6.12, @types/react@^19.1.2, typescript@^5.8.3, vite@^6.3.5, eslint (+5 more)
 
 ### Community 2 - "steps"
 Cohesion: 0.05
 Nodes (37): args, inputs, integration, spec, speckit_review_plan_verdict, speckit_review_spec_verdict, default, prompt (+29 more)
 
 ### Community 3 - "solutionAgent.ts"
-Cohesion: 0.13
-Nodes (18): main(), parseCliFlag(), I. Guardrail-First AI Tool Execution (Non-Negotiable), EVAL_DATASET, EvalCase, createDryEvalExecutors(), EVAL_MOCK_CONFIG, EvalBenchmarkReport (+10 more)
+Cohesion: 0.10
+Nodes (20): main(), parseCliFlag(), ArcGIS Solutions AI Validator Constitution, Core Principles, Cross-Layer Alignment, Governance, I. Guardrail-First AI Tool Execution (Non-Negotiable), III. Zero-API-Key & Offline-Ready Baseline (+12 more)
 
 ### Community 4 - "common.ps1"
 Cohesion: 0.16
@@ -97,8 +103,8 @@ Cohesion: 0.07
 Nodes (26): Dependencies & Execution Order, Format: `[ID] [P?] [Story] Description`, Implementation for User Story 1, Implementation for User Story 2, Implementation for User Story 3, Implementation Strategy, Incremental Delivery, MVP First (User Story 1 Only) (+18 more)
 
 ### Community 6 - "validator.ts"
-Cohesion: 0.11
-Nodes (29): ToolExecutors, checkLiteralTypeCompatibility(), FilterFeatureLayerArgs, FilterFeatureLayerArgsSchema, FORBIDDEN_SQL_KEYWORDS, GenerateSolutionConfigArgs, GenerateSolutionConfigArgsSchema, LayerIdSchema (+21 more)
+Cohesion: 0.10
+Nodes (32): checkLiteralTypeCompatibility(), FilterFeatureLayerArgsSchema, FORBIDDEN_SQL_KEYWORDS, GenerateSolutionConfigArgsSchema, intersectLayerFieldSchema(), isValidIsoDateLiteral(), mapZodIssues(), RunSpatialBufferQueryArgsSchema (+24 more)
 
 ### Community 7 - "markdown_sections.py"
 Cohesion: 0.13
@@ -160,13 +166,13 @@ Nodes (4): hooks, installed, settings, auto_execute_hooks
 Cohesion: 0.40
 Nodes (4): [Category 1], [Category 2], [CHECKLIST TYPE] Checklist: [FEATURE NAME], Notes
 
-### Community 25 - "Core Principles"
-Cohesion: 0.15
-Nodes (12): ArcGIS Solutions AI Validator Constitution, Core Principles, Cross-Layer Alignment, Governance, III. Zero-API-Key & Offline-Ready Baseline, IV. Graph-First Understanding & Spec-Driven Delivery, V. Verification-Gated Quality & Accessibility, detectLayerId() (+4 more)
+### Community 25 - "solutionAgent.ts"
+Cohesion: 0.08
+Nodes (49): @mlc-ai/web-llm, Baseline Verification Commands (Run Inside `arcSDKexercise` in Windows PowerShell), Constitution Health Snapshot, Executive Summary & Coverage Table, P1 — High-Impact Bugs, State Sync, CI Portability & Core Tests, P2 — Architecture Decomposition, Deep Coverage & Governance Alignment, P3 — UX, WCAG 2.1 AA Accessibility, Resilience & DX Polish, ROADMAP.md — ArcGIS Solutions AI Validator (`arcSDKexercise`) (+41 more)
 
 ### Community 26 - "agentProxy.ts"
-Cohesion: 0.11
-Nodes (19): GET(), POST(), AI Backends & Prompt Fine-Tuning, ArcGIS Solutions AI Validator, Architecture Overview, Core GIS & Guardrail Capabilities, Getting Started, Verification Commands (+11 more)
+Cohesion: 0.09
+Nodes (36): GET(), GET(), POST(), P0 — Critical Security, Guardrail Integrity & Production Correctness, AgentProxyError, AgentProxyErrorCode, AgentProxyRequestBodySchema, AgentProxyRequestOptions (+28 more)
 
 ### Community 27 - "eslint.config.js"
 Cohesion: 0.18
@@ -174,37 +180,37 @@ Nodes (10): @eslint/js@^9.39.0, eslint-plugin-jsx-a11y@^6.10.2, eslint-plugin-re
 
 ### Community 28 - "package.json"
 Cohesion: 0.18
-Nodes (10): jsdom@^26.1.0, @types/react@^19.1.2, @vitejs/plugin-react@^5.0.0, name, private, type, version, jsdom (+2 more)
+Nodes (10): jsdom@^26.1.0, @types/react-dom@^19.1.2, @vitejs/plugin-react@^5.0.0, name, private, type, version, jsdom (+2 more)
 
 ### Community 29 - "react"
-Cohesion: 0.20
-Nodes (9): dependencies, @arcgis/core@^5.2.13, react@^19.1.0, react-dom@^19.1.0, zod@^4.3.6, @arcgis/core, react, react-dom (+1 more)
+Cohesion: 0.22
+Nodes (9): dependencies, @arcgis/core@^5.2.13, @mlc-ai/web-llm@^0.2.89, react@^19.1.0, react-dom@^19.1.0, zod@^4.3.6, @arcgis/core, react-dom (+1 more)
 
 ### Community 30 - "@playwright/test"
 Cohesion: 0.33
 Nodes (4): @axe-core/playwright@^4.14.1, @playwright/test@^1.59.0, @axe-core/playwright, @playwright/test
 
-### Community 31 - "@mlc-ai/web-llm"
-Cohesion: 0.50
-Nodes (3): @mlc-ai/web-llm@^0.2.89, @mlc-ai/web-llm, handler
+### Community 31 - "ArcGIS Solutions AI Validator"
+Cohesion: 0.29
+Nodes (6): AI Backends & Prompt Fine-Tuning, ArcGIS Solutions AI Validator, Architecture Overview, Core GIS & Guardrail Capabilities, Getting Started, Verification Commands
 
 ## Knowledge Gaps
-- **3 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `react` connect `react` to `App.tsx`, `package.json`?**
-  _High betweenness centrality (0.030) - this node is a cross-community bridge._
+- **Why does `react` connect `App.tsx` to `package.json`, `react`?**
+  _High betweenness centrality (0.025) - this node is a cross-community bridge._
+- **Are the 25 inferred relationships involving `P1 — High-Impact Bugs, State Sync, CI Portability & Core Tests` (e.g. with `POST()` and `getServerProxyHealth()`) actually correct?**
+  _`P1 — High-Impact Bugs, State Sync, CI Portability & Core Tests` has 25 INFERRED edges - model-reasoned connections that need verification._
 - **Should `App.tsx` be split into smaller, more focused modules?**
-  _Cohesion score 0.06613891726251277 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `devDependencies` to `solutionAgent.ts`, `package.json`, `validator.ts`?**
-  _High betweenness centrality (0.018) - this node is a cross-community bridge._
-- **Should `devDependencies` be split into smaller, more focused modules?**
-  _Cohesion score 0.125 - nodes in this community are weakly interconnected._
-- **Why does `scripts` connect `scripts` to `package.json`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+  _Cohesion score 0.08525149190110827 - nodes in this community are weakly interconnected._
+- **Why does `zod` connect `react` to `agentProxy.ts`, `package.json`, `validator.ts`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
+- **Are the 22 inferred relationships involving `P2 — Architecture Decomposition, Deep Coverage & Governance Alignment` (e.g. with `main()` and `parseCliFlag()`) actually correct?**
+  _`P2 — Architecture Decomposition, Deep Coverage & Governance Alignment` has 22 INFERRED edges - model-reasoned connections that need verification._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.05263157894736842 - nodes in this community are weakly interconnected._
-- **Should `solutionAgent.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.12615384615384614 - nodes in this community are weakly interconnected._
+- **Why does `vitest` connect `vitest` to `App.tsx`, `solutionAgent.ts`, `validator.ts`, `agentProxy.ts`, `package.json`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._

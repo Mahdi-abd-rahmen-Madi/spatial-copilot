@@ -274,6 +274,7 @@ export function AIAssistantPanel({
                       <input
                         id="ai-apikey-input"
                         type="password"
+                        autoComplete="off"
                         className="text-input mono-input"
                         value={aiConfig.apiKey}
                         onChange={(e) => onChangeAIConfig({ ...aiConfig, apiKey: e.target.value })}
@@ -281,6 +282,19 @@ export function AIAssistantPanel({
                     </div>
                   )}
                 </div>
+                {aiConfig.mode === 'openai-compatible' && (
+                  <p
+                    style={{
+                      margin: 0,
+                      fontSize: '0.7rem',
+                      color: 'var(--text-muted)',
+                      lineHeight: 1.35,
+                    }}
+                  >
+                    Session-only BYOK: keys entered here stay in browser memory and are never persisted. For production
+                    use, prefer Server Proxy (/api/agent) so API keys stay server-side.
+                  </p>
+                )}
               </>
             )}
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { DEFAULT_FIELD_TYPES, SPATIAL_BOUNDS } from '../config/layers';
+import { ALLOWED_FIELD_SET, DEFAULT_FIELD_TYPES, SPATIAL_BOUNDS } from '../config/layers';
 import type {
+  FieldValueType,
   LayerFieldSchema,
   LayerId,
   TargetLayerId,
@@ -319,6 +320,78 @@ function tokenizeWhereClause(input: string): { tokens: Token[]; error?: Validati
   return { tokens };
 }
 
+const VALID_FIELD_VALUE_TYPES: ReadonlySet<FieldValueType> = new Set([
+  'string',
+  'number',
+  'date',
+  'oid',
+  'other',
+]);
+
+/**
+ * Intersects a caller- or service-provided LayerFieldSchema with the static
+ * ALLOWED_FIELD_SET so untrusted schemas can never widen the SQL column allowlist.
+ * Falls back to DEFAULT_FIELD_TYPES when undefined or when the intersection is empty.
+ */
+export function intersectLayerFieldSchema(schema?: LayerFieldSchema): LayerFieldSchema {
+  if (!schema) {
+    return { ...DEFAULT_FIELD_TYPES };
+  }
+  const intersected: LayerFieldSchema = {};
+  for (const key of Object.keys(schema)) {
+    const upper = key.toUpperCase();
+    const fieldType = schema[key];
+    if (ALLOWED_FIELD_SET.has(upper) && VALID_FIELD_VALUE_TYPES.has(fieldType)) {
+      intersected[upper] = fieldType;
+    }
+  }
+  return Object.keys(intersected).length > 0 ? intersected : { ...DEFAULT_FIELD_TYPES };
+}
+
+const ISO_DATE_LITERAL_RE =
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?(?:Z|([+-])(\d{2}):(\d{2}))?)?$/;
+
+function isValidIsoDateLiteral(value: string): boolean {
+  const match = ISO_DATE_LITERAL_RE.exec(value);
+  if (!match) return false;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return false;
+  }
+
+  const checkDate = new Date(Date.UTC(year, month - 1, day));
+  if (
+    checkDate.getUTCFullYear() !== year ||
+    checkDate.getUTCMonth() !== month - 1 ||
+    checkDate.getUTCDate() !== day
+  ) {
+    return false;
+  }
+
+  if (match[4] !== undefined) {
+    const hour = Number(match[4]);
+    const minute = Number(match[5]);
+    const second = Number(match[6]);
+    if (hour > 23 || minute > 59 || second > 59) {
+      return false;
+    }
+  }
+
+  if (match[8] !== undefined && match[9] !== undefined) {
+    const tzHour = Number(match[8]);
+    const tzMinute = Number(match[9]);
+    if (tzHour > 23 || tzMinute > 59) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 function checkLiteralTypeCompatibility(
   fieldName: string,
   fieldType: LayerFieldSchema[string] | undefined,
@@ -341,6 +414,23 @@ function checkLiteralTypeCompatibility(
       field: fieldPath,
       message: `Type mismatch: text field "${fieldName}" requires a single-quoted string literal.`,
     };
+  }
+
+  if (fieldType === 'date') {
+    if (literal.type !== 'STRING') {
+      return {
+        code: 'SCHEMA_ERROR',
+        field: fieldPath,
+        message: `Type mismatch: date field "${fieldName}" requires a single-quoted ISO-8601 date string literal.`,
+      };
+    }
+    if (!isValidIsoDateLiteral(literal.value)) {
+      return {
+        code: 'SCHEMA_ERROR',
+        field: fieldPath,
+        message: `Type mismatch: date field "${fieldName}" received invalid ISO-8601 date literal "${literal.value}".`,
+      };
+    }
   }
 
   return null;
@@ -421,7 +511,11 @@ export function validateWhereClause(
     }
   }
 
-  const allowedNames = Object.keys(fieldSchema);
+  const normalizedSchema: LayerFieldSchema = Object.create(null) as LayerFieldSchema;
+  for (const key of Object.keys(fieldSchema)) {
+    normalizedSchema[key.toUpperCase()] = fieldSchema[key];
+  }
+  const allowedNames = Object.keys(normalizedSchema);
   let cursor = 0;
   let clauseCount = 0;
   const errors: ValidationErrorDetail[] = [];
@@ -504,7 +598,7 @@ export function validateWhereClause(
     }
 
     const upperField = identTok.value.toUpperCase();
-    if (!(upperField in fieldSchema)) {
+    if (!Object.hasOwn(normalizedSchema, upperField)) {
       errors.push({
         code: 'DISALLOWED_FIELD',
         field: fieldPath,
@@ -513,7 +607,7 @@ export function validateWhereClause(
       return false;
     }
 
-    const fieldType = fieldSchema[upperField];
+    const fieldType = normalizedSchema[upperField];
 
     if (matchIdentKeyword('IS')) {
       matchIdentKeyword('NOT');
@@ -647,14 +741,26 @@ function mapZodIssues(issues: z.core.$ZodIssue[]): ValidationErrorDetail[] {
   }));
 }
 
+export interface ValidateToolCallOptions {
+  allowUnlistedSchemaFields?: boolean;
+}
+
 /**
  * Validates and parses a raw AI tool call (object or JSON string) through Zod schema
  * validation, spatial parameter bounds checking, and type-aware SQL allowlist verification.
  */
 export function validateRawToolCallInput(
   raw: unknown,
-  layerSchemas?: Partial<Record<LayerId, LayerFieldSchema>>
+  layerSchemas?: Partial<Record<LayerId, LayerFieldSchema>>,
+  options?: ValidateToolCallOptions
 ): ValidationResult {
+  const resolveFieldSchema = (layerId: LayerId): LayerFieldSchema => {
+    const supplied = layerSchemas?.[layerId];
+    if (options?.allowUnlistedSchemaFields) {
+      return supplied ?? DEFAULT_FIELD_TYPES;
+    }
+    return intersectLayerFieldSchema(supplied);
+  };
   let payload: unknown = raw;
 
   if (typeof raw === 'string') {
@@ -727,7 +833,7 @@ export function validateRawToolCallInput(
           errors: mapZodIssues(parsed.error.issues),
         };
       }
-      const fieldSchema = layerSchemas?.[parsed.data.layerId] ?? DEFAULT_FIELD_TYPES;
+      const fieldSchema = resolveFieldSchema(parsed.data.layerId);
       const sqlErrors = validateWhereClause(parsed.data.whereClause, 'arguments.whereClause', fieldSchema);
       if (sqlErrors.length > 0) {
         return {
@@ -807,7 +913,7 @@ export function validateRawToolCallInput(
 
       const filterErrors: ValidationErrorDetail[] = [];
       parsed.data.activeFilters.forEach((f, idx) => {
-        const fieldSchema = layerSchemas?.[f.layerId] ?? DEFAULT_FIELD_TYPES;
+        const fieldSchema = resolveFieldSchema(f.layerId);
         const errs = validateWhereClause(f.whereClause, `arguments.activeFilters[${idx}].whereClause`, fieldSchema);
         filterErrors.push(...errs);
       });

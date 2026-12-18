@@ -134,10 +134,10 @@ export default function App() {
   const [isRunningAgent, setIsRunningAgent] = useState(false);
   const [mapReady, setMapReady] = useState(false);
 
-  // Probe server-side /api/agent/health so configured local Ollama or cloud keys auto-upgrade the default provider.
+  // Probe server-side GET /api/agent so configured local Ollama or cloud keys auto-upgrade the default provider.
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/agent/health')
+    fetch('/api/agent')
       .then((res) => (res.ok ? res.json() : null))
       .then((data: ServerProxyHealth | null) => {
         if (cancelled || !data) return;

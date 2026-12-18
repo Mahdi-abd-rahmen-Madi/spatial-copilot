@@ -24,9 +24,10 @@ import SimpleMarkerSymbol from '@arcgis/core/symbols/SimpleMarkerSymbol';
 import SimpleFillSymbol from '@arcgis/core/symbols/SimpleFillSymbol';
 import TextSymbol from '@arcgis/core/symbols/TextSymbol';
 import { BASEMAP_OPTIONS, DEFAULT_CENTER, DEFAULT_ZOOM, LAYER_CONFIGS } from '../config/layers';
+import { buildAllowedLayerSchema } from '../utils/layerSchema';
+import { buildFeaturePopupContent, buildFeaturePopupTitle } from '../utils/popupContent';
 import type {
   BasemapId,
-  FieldValueType,
   LayerFieldSchema,
   LayerId,
   LayerRuntimeState,
@@ -135,16 +136,6 @@ function createClusterReduction(color: string, title: string): FeatureReductionC
       content: 'This cluster summarizes <b>{cluster_count}</b> facilities. Zoom in to inspect individual locations.',
     },
   });
-}
-
-function mapEsriFieldType(esriType: string): FieldValueType {
-  if (esriType === 'oid') return 'oid';
-  if (esriType === 'string') return 'string';
-  if (esriType === 'date') return 'date';
-  if (esriType === 'integer' || esriType === 'small-integer' || esriType === 'double' || esriType === 'single') {
-    return 'number';
-  }
-  return 'other';
 }
 
 export const ArcGISMapViewer = forwardRef<ArcGISMapHandle, ArcGISMapViewerProps>(function ArcGISMapViewer(
@@ -334,11 +325,10 @@ export const ArcGISMapViewer = forwardRef<ArcGISMapHandle, ArcGISMapViewerProps>
       fl.when()
         .then(() => {
           if (destroyed || !fl.fields) return;
-          const schema: LayerFieldSchema = {};
-          for (const field of fl.fields) {
-            schema[field.name.toUpperCase()] = mapEsriFieldType(field.type);
+          const schema = buildAllowedLayerSchema(fl.fields);
+          if (Object.keys(schema).length > 0) {
+            onLayerFieldsLoadedRef.current?.(cfg.id, schema);
           }
-          onLayerFieldsLoadedRef.current?.(cfg.id, schema);
         })
         .catch(() => {
           // Fallback schema in config/layers.ts remains active.
@@ -503,8 +493,8 @@ export const ArcGISMapViewer = forwardRef<ArcGISMapHandle, ArcGISMapViewerProps>
       .goTo({ center: pt, zoom: Math.max(view.zoom, 14) }, { duration: 350 })
       .then(() => {
         view.openPopup({
-          title: feature.name,
-          content: `${feature.address ? `${feature.address}<br/>` : ''}${feature.city}, ${feature.state}<br/>Layer: ${feature.layerId} • FCODE: ${feature.fcode ?? 'N/A'}`,
+          title: buildFeaturePopupTitle(feature),
+          content: buildFeaturePopupContent(feature),
           location: pt,
         });
       })

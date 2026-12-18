@@ -1,12 +1,34 @@
-# ArcGIS Solutions AI Validator
+# Spatial Copilot — Guardrailed AI Copilot for ArcGIS
 
-A TypeScript + React + `@arcgis/core` web application demonstrating interactive GIS workflows, **real multi-backend AI tool-calling** (in-browser WebGPU LLM via `@mlc-ai/web-llm`, local Ollama, or server-side `/api/agent` proxy for Gemini/Groq/OpenAI), strict Zod & type-aware SQL-allowlist guardrails, prompt fine-tuning controls, dry-run approval, undo history, and automated unit + benchmark + Playwright/Axe verification.
+> Natural-language GIS workflows powered by **in-browser WebGPU LLMs** and a **zero-key-leak server proxy**, protected by **recursive-descent SQL allowlisting**, **Zod v4 tool contracts**, and a **25-case adversarial eval suite**.
 
-## Architecture Overview
+![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue)
+![React](https://img.shields.io/badge/React-19-61dafb)
+![ArcGIS](https://img.shields.io/badge/ArcGIS_Maps_SDK-5.2-007ac2)
+![WebGPU](https://img.shields.io/badge/WebLLM-WebGPU-purple)
+![Tests](https://img.shields.io/badge/Tests-Vitest_%2B_Playwright_%2B_Axe-green)
+
+![Spatial Copilot Workbench](docs/demo.png)
+
+## Why I Built This
+
+Giving an LLM tool-calling access to GIS `FeatureLayer` queries introduces real risks: **SQL injection** in `definitionExpression` filters, **hallucinated field names/types**, and **out-of-bounds spatial queries**.
+
+**Spatial Copilot** demonstrates how to ship an interactive ArcGIS workbench that lets users query live USGS emergency-services layers in plain English—**without trusting the model**:
+
+- **Zero-Key In-Browser Inference:** Runs `Qwen2.5-1.5B` / `Qwen2.5-3B` / `Llama-3.2-1B` locally on the user's GPU via `@mlc-ai/web-llm` in a dedicated Web Worker (`src/ai/webllmWorker.ts`), with automatic offline mock fallback for CI and non-WebGPU browsers.
+- **Defense-in-Depth Server Proxy:** Optional `/api/agent` middleware (Vite dev/preview + Vercel serverless `api/agent.ts`) keeps `OLLAMA_HOST`, `GEMINI_API_KEY`, `GROQ_API_KEY`, and `OPENAI_API_KEY` off the client and re-validates tool calls server-side (`serverValidated: true`).
+- **Deterministic Guardrails:** Every tool call passes through Zod v4 strict schemas, a custom **recursive-descent SQL `WHERE` allowlist parser**, runtime `FeatureLayer.fields` type checks, and spatial radius/coordinate bounds.
+- **Human-in-the-Loop & Undo:** Supports **Dry-Run Approval** (inspect & approve planned tool calls before map mutation) and **Undo History** across map state, filters, and solution config snapshots.
+- **Quantified AI Reliability:** Includes a **25-case adversarial eval CLI** (`npm run eval`) measuring pass rate, false-allow rate, false-block rate, and latency across models and prompt edits.
+
+---
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  User["User / Scenario Runner"] --> UI["React Workbench UI"]
+  User["User / Scenario Runner"] --> UI["React 19 Workbench UI"]
   UI --> Agent["AI Solution Agent (src/ai/solutionAgent.ts)"]
   Agent -->|"WebGPU (WebLLM Worker)"| WebGPU["In-Browser Qwen2.5 / Llama3.2"]
   Agent -->|"Server Proxy (/api/agent)"| Proxy["server/agentProxy.ts (Ollama / Gemini / Groq / OpenAI)"]
@@ -24,42 +46,51 @@ flowchart LR
   Executors --> Telemetry
 ```
 
-## AI Backends & Prompt Fine-Tuning
+---
 
-1. **In-Browser WebGPU Local LLM (`@mlc-ai/web-llm`) — Zero Keys for External Users:**
-   - Runs `Qwen2.5-1.5B-Instruct-q4f16_1-MLC` (or `Qwen2.5-3B` / `Llama-3.2-1B`) directly in a dedicated Web Worker (`src/ai/webllmWorker.ts`) via WebGPU with JSON-mode structured output (`parseStructuredLLMResponse`).
-   - Falls back cleanly in browsers without WebGPU (or headless CI) so the entire workbench remains usable offline.
-2. **Local Ollama & Server-Side `/api/agent` Proxy (`server/agentProxy.ts`, `api/agent.ts`):**
-   - Vite dev middleware (`vite.config.ts`) and Vercel serverless function (`api/agent.ts`) read server-only env vars from `.env.local` (`OLLAMA_HOST`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENAI_API_KEY`)—API keys never ship to the browser.
-   - Performs **defense-in-depth validation** on the server before returning tool calls to the client (`serverValidated: true`).
-3. **Prompt & Model Fine-Tuning Workbench (`src/components/AIAssistantPanel.tsx`):**
-   - Click **Tune** to adjust **Temperature**, **Max Tokens**, **Model ID**, and edit the **System Prompt** (`src/ai/promptTemplate.ts`) live, plus inspect raw model JSON outputs directly inside every telemetry card.
+## Key Engineering Highlights
 
-## Core GIS & Guardrail Capabilities
+| Area | Implementation | File(s) |
+|---|---|---|
+| **SQL & Schema Guardrails** | Recursive-descent `WHERE` parser, keyword blocklist, complexity caps, runtime `FeatureLayer.fields` type checking | [`src/ai/validator.ts`](src/ai/validator.ts) |
+| **Multi-Backend AI + Tuning** | WebGPU Worker, `/api/agent` proxy, live Temperature / Max Tokens / System Prompt editor | [`src/ai/solutionAgent.ts`](src/ai/solutionAgent.ts), [`server/agentProxy.ts`](server/agentProxy.ts) |
+| **Cartography & Spatial Queries** | Esri Light/Dark/OSM basemaps, `FeatureReductionCluster`, geodesic `Circle` buffers, safe DOM popup inspection, auto-zoom | [`src/components/ArcGISMapViewer.tsx`](src/components/ArcGISMapViewer.tsx), [`src/utils/popupContent.ts`](src/utils/popupContent.ts) |
+| **Adversarial Eval Harness** | 25 valid + injection/OOB test cases runnable against mock or live Ollama/cloud models | [`scripts/run-eval.ts`](scripts/run-eval.ts), [`src/ai/evalDataset.ts`](src/ai/evalDataset.ts) |
+| **E2E & Accessibility** | Playwright end-to-end flows + `@axe-core/playwright` WCAG 2.1 AA audits | [`tests/e2e/app.spec.ts`](tests/e2e/app.spec.ts) |
 
-- **Cartography (`src/components/ArcGISMapViewer.tsx`):** Esri Light Gray Canvas default (`World_Light_Gray_Base`), basemap switcher (`Light Canvas`, `Dark Canvas`, `OSM Streets`), shape-distinct symbols (`square`, `triangle`, `diamond`), toggleable `FeatureReductionCluster`, `In View / Total` counts, geodesic `Circle` buffers, interactive result-to-popup inspection, and auto-zoom (`zoomToResults`) on state/city filters.
-- **Type-Aware Guardrails (`src/ai/validator.ts`):** Enforces Zod v4 strict schemas, runtime `FeatureLayer.fields` schema type checking (`FCODE = 'high'` rejected as `SCHEMA_ERROR`), recursive-descent SQL allowlisting (`SQL_INJECTION`, `DISALLOWED_FIELD`), complexity bounds, and spatial coordinate/radius bounds (`OUT_OF_BOUNDS`).
-- **25-Case Offline & Live Eval CLI (`scripts/run-eval.ts`):** Run `npm run eval` (or `npm run eval -- --provider=ollama --model=qwen2.5:7b`) to measure pass rate, false-allow rate, false-block rate, and latency as you tune prompts or models.
+---
 
-## Getting Started
+## Quick Start
 
 ```bash
+git clone https://github.com/Mahdi-abd-rahmen-Madi/spatial-copilot.git
+cd spatial-copilot
 npm install
-npm run dev        # Start Vite dev server (http://localhost:5173) with /api/agent proxy
+npm run dev
 ```
 
-Optional `.env.local` for local Ollama or free-tier cloud proxy:
-```bash
+Open `http://localhost:5173`. No API keys are required—use **Mock** mode offline or **WebGPU** in a supported browser.
+
+<details>
+<summary>Optional: Configure Local Ollama or Cloud LLM Proxy (.env.local)</summary>
+
+```env
 OLLAMA_HOST=http://127.0.0.1:11434
 OLLAMA_MODEL=qwen2.5:7b
+# Or: GEMINI_API_KEY=... / GROQ_API_KEY=... / OPENAI_API_KEY=...
 ```
 
-### Verification Commands
+</details>
+
+---
+
+## Verification & Benchmarks
+
 ```bash
 npm run lint       # ESLint + typescript-eslint + jsx-a11y
 npm run typecheck  # Strict TypeScript build check (tsc -b)
 npm test           # Vitest unit, guardrail, proxy, dry-run, and 25-case benchmark tests
 npm run eval       # CLI guardrail benchmark report (supports --provider=ollama --model=...)
 npm run build      # Production Vite bundle
-npm run test:e2e   # Playwright E2E + Axe-Core WCAG 2.1 AA accessibility tests
+npm run test:e2e   # Playwright E2E + Axe-Core WCAG 2.1 AA tests
 ```

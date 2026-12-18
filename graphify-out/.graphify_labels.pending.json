@@ -24,11 +24,12 @@
   "22": "tsconfig.json",
   "23": "dev.sh",
   "24": "vite-env.d.ts",
-  "25": "Core Principles",
+  "25": "solutionAgent.ts",
   "26": "agentProxy.ts",
   "27": "eslint.config.js",
   "28": "package.json",
   "29": "react",
   "30": "@playwright/test",
-  "31": "@mlc-ai/web-llm"
+  "31": "ArcGIS Solutions AI Validator",
+  "32": "vitest"
 }

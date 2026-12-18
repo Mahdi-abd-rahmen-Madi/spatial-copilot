@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test.describe('ArcGIS Solutions AI Validator E2E & Accessibility', () => {
   test('initializes Light Gray Canvas MapView, captures clean layout, and passes Axe WCAG 2.1 AA', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
 
@@ -30,7 +30,7 @@ test.describe('ArcGIS Solutions AI Validator E2E & Accessibility', () => {
     expect(pageErrors).toEqual([]);
 
     await page.screenshot({
-      path: 'C:/Users/mahdi/.gemini/antigravity/brain/80f49f91-c96c-4405-88a3-5c6ecb5b5960/scratch/workbench-after.png',
+      path: testInfo.outputPath('workbench-after.png'),
     });
   });
 

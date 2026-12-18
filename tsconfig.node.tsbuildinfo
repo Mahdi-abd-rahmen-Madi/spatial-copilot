@@ -1,1 +1,0 @@
-{"root":["./vite.config.ts","./vitest.config.ts","./playwright.config.ts","./tests/e2e/app.spec.ts","./tests/unit/solutionagent.test.ts","./tests/unit/validator.test.ts","./server/agentproxy.ts","./api/agent.ts","./scripts/run-eval.ts"],"version":"5.9.3"}

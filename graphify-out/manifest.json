@@ -114,9 +114,9 @@
     "semantic_hash": ""
   },
   "src/App.tsx": {
-    "mtime": 1797356480.700776,
-    "seen": 1797356802.4342177,
-    "ast_hash": "dbbb7d695b5d6b5e751eeaf2378ab543",
+    "mtime": 1797509068.249669,
+    "seen": 1797509182.570768,
+    "ast_hash": "b182667abdce78d7b7ffab47900f7815",
     "semantic_hash": ""
   },
   "src/ai/scenarios.ts": {
@@ -126,27 +126,27 @@
     "semantic_hash": ""
   },
   "src/ai/solutionAgent.ts": {
-    "mtime": 1797356480.1084037,
-    "seen": 1797356802.4342177,
-    "ast_hash": "3c992af22b432f64769ed7c0ad89364f",
+    "mtime": 1797509068.249669,
+    "seen": 1797509182.570768,
+    "ast_hash": "10e972ddde3e11d0e0bd57e72d296a7d",
     "semantic_hash": ""
   },
   "src/ai/validator.ts": {
-    "mtime": 1797356398.112821,
-    "seen": 1797356802.4342177,
-    "ast_hash": "9ab9c6c20d2f26521695ac5a74997858",
+    "mtime": 1797509068.249669,
+    "seen": 1797509182.570768,
+    "ast_hash": "e831c15225a22eae1f5e209c5f968957",
     "semantic_hash": ""
   },
   "src/components/AIAssistantPanel.tsx": {
-    "mtime": 1797356480.5492423,
-    "seen": 1797356802.4342177,
-    "ast_hash": "f15d39542df1a5efabc8d8c4420a0470",
+    "mtime": 1797509068.250668,
+    "seen": 1797509182.570768,
+    "ast_hash": "71b154548a813f887310d26676722009",
     "semantic_hash": ""
   },
   "src/components/ArcGISMapViewer.tsx": {
-    "mtime": 1797356480.4053507,
-    "seen": 1797356802.4342177,
-    "ast_hash": "2df783edfd4ecd78eda2ffc09c9137a6",
+    "mtime": 1797509068.250668,
+    "seen": 1797509182.570768,
+    "ast_hash": "b59016f5581c2b1d653afd5cff0ef733",
     "semantic_hash": ""
   },
   "src/components/SolutionConfigurator.tsx": {
@@ -210,9 +210,9 @@
     "semantic_hash": ""
   },
   "tests/unit/validator.test.ts": {
-    "mtime": 1797356505.203515,
-    "seen": 1797356802.4342177,
-    "ast_hash": "61165a2db966fa784e240d705946b2bb",
+    "mtime": 1797509068.2543576,
+    "seen": 1797509182.570768,
+    "ast_hash": "7cbba9106f50667183cdd2ca6d1295eb",
     "semantic_hash": ""
   },
   "tsconfig.app.json": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "vite.config.ts": {
-    "mtime": 1797356415.191102,
-    "seen": 1797356802.4342177,
-    "ast_hash": "0bcf298cd34940d24bd298a7fa933a6d",
+    "mtime": 1797509068.2543576,
+    "seen": 1797509182.570768,
+    "ast_hash": "85c4d423c6a8604ed425835c9caa2699",
     "semantic_hash": ""
   },
   "vitest.config.ts": {
@@ -348,15 +348,15 @@
     "semantic_hash": ""
   },
   "api/agent.ts": {
-    "mtime": 1797356415.0483177,
-    "seen": 1797356802.4342177,
-    "ast_hash": "b1d32ad7e441e5f398cc6bfe7a00b08c",
+    "mtime": 1797509068.2476695,
+    "seen": 1797509182.570768,
+    "ast_hash": "81c44638f06d16f27be3190104cd5e14",
     "semantic_hash": ""
   },
   "server/agentProxy.ts": {
-    "mtime": 1797356414.9083657,
-    "seen": 1797356802.4342177,
-    "ast_hash": "1d6d19d487d9428241754c23147d7a50",
+    "mtime": 1797509068.2486691,
+    "seen": 1797509182.570768,
+    "ast_hash": "09e37985a3e2b84a0419dfcb65f50738",
     "semantic_hash": ""
   },
   "src/ai/promptTemplate.ts": {
@@ -375,6 +375,48 @@
     "mtime": 1797356398.474838,
     "seen": 1797356802.4342177,
     "ast_hash": "9659d46a52c1f655bc18ac7e9e62ef6a",
+    "semantic_hash": ""
+  },
+  "api/agent/health.ts": {
+    "mtime": 1797509068.2476695,
+    "seen": 1797509182.570768,
+    "ast_hash": "363a318570e708af0b4cf0337599ac4e",
+    "semantic_hash": ""
+  },
+  "server/agentProxyMiddleware.ts": {
+    "mtime": 1797509068.2486691,
+    "seen": 1797509182.570768,
+    "ast_hash": "639bc0b63c601a9d5c89c68c0be78665",
+    "semantic_hash": ""
+  },
+  "src/utils/layerSchema.ts": {
+    "mtime": 1797509068.2516687,
+    "seen": 1797509182.570768,
+    "ast_hash": "9821970dfe056efa0e5579868c2b5e31",
+    "semantic_hash": ""
+  },
+  "src/utils/popupContent.ts": {
+    "mtime": 1797509068.2516687,
+    "seen": 1797509182.570768,
+    "ast_hash": "c865048378d48dfe02f9d8c8457a015e",
+    "semantic_hash": ""
+  },
+  "tests/unit/agentProxy.test.ts": {
+    "mtime": 1797509068.252668,
+    "seen": 1797509182.570768,
+    "ast_hash": "37cf12f0a0817247d99efef7a2b8a989",
+    "semantic_hash": ""
+  },
+  "tests/unit/popupContent.test.ts": {
+    "mtime": 1797509068.2543576,
+    "seen": 1797509182.570768,
+    "ast_hash": "2ffb2db8294daafd12874c595acba9ac",
+    "semantic_hash": ""
+  },
+  "ROADMAP.md": {
+    "mtime": 1797495335.7843022,
+    "seen": 1797509182.570768,
+    "ast_hash": "a8d20202a76f58fed19741e8a53d7ec0",
     "semantic_hash": ""
   },
   "package-lock.json": {

@@ -1,7 +1,9 @@
 import {
+  AgentProxyError,
   getServerProxyHealth,
   handleAgentProxyRequest,
-  type AgentProxyRequestBody,
+  parseAgentProxyJsonBody,
+  readBoundedRequestText,
 } from '../server/agentProxy';
 
 export async function GET(): Promise<Response> {
@@ -10,12 +12,22 @@ export async function GET(): Promise<Response> {
 
 export async function POST(request: Request): Promise<Response> {
   try {
-    const body = (await request.json()) as AgentProxyRequestBody;
+    const rawBody = await readBoundedRequestText(request);
+    const body = parseAgentProxyJsonBody(rawBody);
     const result = await handleAgentProxyRequest(body, process.env);
     return Response.json(result);
   } catch (err) {
+    if (err instanceof AgentProxyError) {
+      return Response.json(
+        { error: err.message, code: err.code },
+        { status: err.statusCode }
+      );
+    }
     return Response.json(
-      { error: err instanceof Error ? err.message : 'Agent proxy request failed' },
+      {
+        error: err instanceof Error ? err.message : 'Agent proxy request failed',
+        code: 'INTERNAL_ERROR',
+      },
       { status: 500 }
     );
   }

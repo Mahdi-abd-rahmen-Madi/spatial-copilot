@@ -62,7 +62,7 @@ export function getDefaultAIProviderConfig(): AIProviderConfig {
     endpoint:
       readImportMetaEnv('VITE_AI_ENDPOINT') ||
       (defaultMode === 'ollama' ? 'http://localhost:11434' : 'https://api.openai.com/v1'),
-    apiKey: readImportMetaEnv('VITE_AI_API_KEY') || '',
+    apiKey: '',
     model:
       readImportMetaEnv('VITE_AI_MODEL') ||
       (defaultMode === 'webllm'

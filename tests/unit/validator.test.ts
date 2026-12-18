@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  intersectLayerFieldSchema,
   parseStructuredLLMResponse,
   validateRawToolCallInput,
   validateWhereClause,
 } from '../../src/ai/validator';
+import { buildAllowedLayerSchema } from '../../src/utils/layerSchema';
 import type { LayerFieldSchema } from '../../src/types/gis';
 
 describe('validateWhereClause', () => {
@@ -196,5 +198,100 @@ describe('validateRawToolCallInput', () => {
 
     const validated = validateRawToolCallInput(fenced.rawToolCalls[0]);
     expect(validated.ok).toBe(true);
+  });
+});
+
+describe('RM-002: ALLOWED_FIELD_SET intersection, prototype safety & date validation', () => {
+  it('intersects ArcGIS runtime FeatureLayer.fields with ALLOWED_FIELD_SET via buildAllowedLayerSchema', () => {
+    const schema = buildAllowedLayerSchema([
+      { name: 'OBJECTID', type: 'oid' },
+      { name: 'state', type: 'string' },
+      { name: 'FCODE', type: 'integer' },
+      { name: 'PASSWORD_HASH', type: 'string' },
+      { name: 'INTERNAL_SECRET', type: 'string' },
+      { name: 'GLOBALID', type: 'guid' },
+    ]);
+
+    expect(schema).toEqual({
+      OBJECTID: 'oid',
+      STATE: 'string',
+      FCODE: 'number',
+    });
+    expect('PASSWORD_HASH' in schema).toBe(false);
+    expect('INTERNAL_SECRET' in schema).toBe(false);
+  });
+
+  it('prevents caller-supplied layerSchemas from widening ALLOWED_FIELD_SET in validateRawToolCallInput', () => {
+    const untrustedSchemas: Partial<Record<'hospitals', LayerFieldSchema>> = {
+      hospitals: {
+        STATE: 'string',
+        PASSWORD_HASH: 'string',
+      },
+    };
+
+    const intersected = intersectLayerFieldSchema(untrustedSchemas.hospitals);
+    expect(intersected).toEqual({ STATE: 'string' });
+
+    const filterRes = validateRawToolCallInput(
+      {
+        name: 'filterFeatureLayer',
+        arguments: { layerId: 'hospitals', whereClause: "PASSWORD_HASH = 'secret'" },
+      },
+      untrustedSchemas
+    );
+    expect(filterRes.ok).toBe(false);
+    if (!filterRes.ok) {
+      expect(filterRes.errors[0]?.code).toBe('DISALLOWED_FIELD');
+    }
+
+    const configRes = validateRawToolCallInput(
+      {
+        name: 'generateSolutionConfig',
+        arguments: {
+          solutionName: 'Audit Snapshot',
+          activeFilters: [{ layerId: 'hospitals', whereClause: "PASSWORD_HASH = 'secret'" }],
+        },
+      },
+      untrustedSchemas
+    );
+    expect(configRes.ok).toBe(false);
+    if (!configRes.ok) {
+      expect(configRes.errors[0]?.code).toBe('DISALLOWED_FIELD');
+    }
+
+    // Empty intersection falls back to DEFAULT_FIELD_TYPES so standard fields remain usable
+    const fallbackSchema = intersectLayerFieldSchema({ UNKNOWN_COL: 'string' });
+    expect(Object.hasOwn(fallbackSchema, 'STATE')).toBe(true);
+    expect(Object.hasOwn(fallbackSchema, 'UNKNOWN_COL')).toBe(false);
+  });
+
+  it('rejects Object.prototype property names in validateWhereClause via Object.hasOwn', () => {
+    for (const protoField of ['constructor', 'toString', 'valueOf', 'hasOwnProperty', '__proto__']) {
+      const res = validateWhereClause(`${protoField} = 'test'`);
+      expect(res[0]?.code).toBe('DISALLOWED_FIELD');
+    }
+  });
+
+  it('enforces strict ISO-8601 string validation on date fields and rejects numbers or invalid dates', () => {
+    const dateSchema: LayerFieldSchema = {
+      CREATED_AT: 'date',
+      STATE: 'string',
+    };
+
+    expect(validateWhereClause("CREATED_AT >= '2025-01-15'", 'whereClause', dateSchema)).toEqual([]);
+    expect(validateWhereClause("CREATED_AT = '2024-02-29'", 'whereClause', dateSchema)).toEqual([]);
+    expect(validateWhereClause("CREATED_AT <= '2025-01-15T14:30:00Z'", 'whereClause', dateSchema)).toEqual([]);
+    expect(validateWhereClause("CREATED_AT = '2025-01-15 14:30:00'", 'whereClause', dateSchema)).toEqual([]);
+    expect(
+      validateWhereClause("CREATED_AT IN ('2025-01-01', '2025-06-30T12:00:00.250-05:00')", 'whereClause', dateSchema)
+    ).toEqual([]);
+
+    expect(validateWhereClause('CREATED_AT = 20250115', 'whereClause', dateSchema)[0]?.code).toBe('SCHEMA_ERROR');
+    expect(validateWhereClause("CREATED_AT = 'not-a-date'", 'whereClause', dateSchema)[0]?.code).toBe('SCHEMA_ERROR');
+    expect(validateWhereClause("CREATED_AT = '01/15/2025'", 'whereClause', dateSchema)[0]?.code).toBe('SCHEMA_ERROR');
+    expect(validateWhereClause("CREATED_AT = '2025-02-30'", 'whereClause', dateSchema)[0]?.code).toBe('SCHEMA_ERROR');
+    expect(validateWhereClause("CREATED_AT = '2025-02-29'", 'whereClause', dateSchema)[0]?.code).toBe('SCHEMA_ERROR');
+    expect(validateWhereClause("CREATED_AT = '2025-13-01'", 'whereClause', dateSchema)[0]?.code).toBe('SCHEMA_ERROR');
+    expect(validateWhereClause("CREATED_AT LIKE '%2025%'", 'whereClause', dateSchema)[0]?.code).toBe('SCHEMA_ERROR');
   });
 });
