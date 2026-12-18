@@ -2,6 +2,10 @@
 
 > Natural-language GIS workflows powered by **in-browser WebGPU LLMs** and a **zero-key-leak server proxy**, protected by **recursive-descent SQL allowlisting**, **Zod v4 tool contracts**, and a **25-case adversarial eval suite**.
 
+**Live Demo:** https://mahdi-abd-rahmen-madi.github.io/spatial-copilot/ *(runs in-browser via WebGPU or offline Mock mode—no API key required)*
+
+[![CI](https://github.com/Mahdi-abd-rahmen-Madi/spatial-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/Mahdi-abd-rahmen-Madi/spatial-copilot/actions/workflows/ci.yml)
+[![Deploy to GitHub Pages](https://github.com/Mahdi-abd-rahmen-Madi/spatial-copilot/actions/workflows/deploy-pages.yml/badge.svg)](https://github.com/Mahdi-abd-rahmen-Madi/spatial-copilot/actions/workflows/deploy-pages.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-blue)
 ![React](https://img.shields.io/badge/React-19-61dafb)
 ![ArcGIS](https://img.shields.io/badge/ArcGIS_Maps_SDK-5.2-007ac2)

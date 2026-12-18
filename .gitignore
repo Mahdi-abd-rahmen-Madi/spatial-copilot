@@ -4,4 +4,5 @@ playwright-report
 test-results
 .env.local
 graphify-out/cache/
+graphify-out/.rebuild.lock
 *.tsbuildinfo

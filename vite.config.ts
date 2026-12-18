@@ -20,6 +20,7 @@ function agentProxyPlugin(): Plugin {
 }
 
 export default defineConfig({
+  base: process.env.GITHUB_PAGES === 'true' ? '/spatial-copilot/' : '/',
   plugins: [react(), agentProxyPlugin()],
   server: {
     port: 5173,
