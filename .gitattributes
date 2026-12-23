@@ -1,1 +1,4 @@
 graphify-out/graph.json merge=graphify
+graphify-out/** linguist-generated=true
+.specify/** linguist-vendored=true
+
