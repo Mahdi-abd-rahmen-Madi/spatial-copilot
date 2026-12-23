@@ -1,4 +1,6 @@
 graphify-out/graph.json merge=graphify
-graphify-out/** linguist-generated=true
-.specify/** linguist-vendored=true
+graphify-out/* linguist-generated=true
+graphify-out/graph.html linguist-generated=true linguist-vendored=true
+.specify/* linguist-vendored=true
+.specify/scripts/powershell/* linguist-vendored=true
 
