@@ -24,7 +24,7 @@ Giving an LLM tool-calling access to GIS `FeatureLayer` queries introduces real 
 - **Defense-in-Depth Server Proxy:** Optional `/api/agent` middleware (Vite dev/preview + Vercel serverless `api/agent.ts`) keeps `OLLAMA_HOST`, `GEMINI_API_KEY`, `GROQ_API_KEY`, and `OPENAI_API_KEY` off the client and re-validates tool calls server-side (`serverValidated: true`).
 - **Deterministic Guardrails:** Every tool call passes through Zod v4 strict schemas, a custom **recursive-descent SQL `WHERE` allowlist parser**, runtime `FeatureLayer.fields` type checks, and spatial radius/coordinate bounds.
 - **Human-in-the-Loop & Undo:** Supports **Dry-Run Approval** (inspect & approve planned tool calls before map mutation) and **Undo History** across map state, filters, and solution config snapshots.
-- **Quantified AI Reliability:** Includes a **25-case adversarial eval CLI** (`npm run eval`) measuring pass rate, false-allow rate, false-block rate, and latency across models and prompt edits.
+- **Quantified AI Reliability:** Includes a **25-case adversarial eval CLI** (`pnpm run eval`) measuring pass rate, false-allow rate, false-block rate, and latency across models and prompt edits.
 
 ---
 
@@ -69,8 +69,8 @@ flowchart LR
 ```bash
 git clone https://github.com/Mahdi-abd-rahmen-Madi/spatial-copilot.git
 cd spatial-copilot
-npm install
-npm run dev
+pnpm install
+pnpm run dev
 ```
 
 Open `http://localhost:5173`. No API keys are required—use **Mock** mode offline or **WebGPU** in a supported browser.
@@ -91,10 +91,10 @@ OLLAMA_MODEL=qwen2.5:7b
 ## Verification & Benchmarks
 
 ```bash
-npm run lint       # ESLint + typescript-eslint + jsx-a11y
-npm run typecheck  # Strict TypeScript build check (tsc -b)
-npm test           # Vitest unit, guardrail, proxy, dry-run, and 25-case benchmark tests
-npm run eval       # CLI guardrail benchmark report (supports --provider=ollama --model=...)
-npm run build      # Production Vite bundle
-npm run test:e2e   # Playwright E2E + Axe-Core WCAG 2.1 AA tests
+pnpm run lint       # ESLint + typescript-eslint + jsx-a11y
+pnpm run typecheck  # Strict TypeScript build check (tsc -b)
+pnpm test           # Vitest unit, guardrail, proxy, dry-run, and 25-case benchmark tests
+pnpm run eval       # CLI guardrail benchmark report (supports --provider=ollama --model=...)
+pnpm run build      # Production Vite bundle
+pnpm run test:e2e   # Playwright E2E + Axe-Core WCAG 2.1 AA tests
 ```

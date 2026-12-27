@@ -38,7 +38,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - `POST /api/agent` with non-allowlisted `ollamaEndpoint` (e.g., `http://169.254.169.254`) is rejected with HTTP `400` and zero outbound `fetch()` calls.
     - Malformed JSON or out-of-range `maxTokens`/`temperature` returns HTTP `400`, payloads >64 KB return HTTP `413`, and `getServerProxyHealth` never leaks private upstream hostnames/URLs.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run test` pass with new SSRF/validation unit tests.
+    - `pnpm run lint`, `pnpm run typecheck`, and `pnpm run test` pass with new SSRF/validation unit tests.
 
 - [ ] **[RM-002] [P0] [Security] Enforce `ALLOWED_FIELD_SET` intersection on runtime & server `layerSchemas` and harden `validateWhereClause`**
   - **Files:** `src/components/ArcGISMapViewer.tsx` (`L334-L345`, `mapEsriFieldType`), `src/ai/validator.ts` (`L322-L347`, `L506-L517`, `L730-L731`, `L809-L812`, `validateWhereClause`, `validateRawToolCallInput`, `checkLiteralTypeCompatibility`), `server/agentProxy.ts` (`L213-L216`, `handleAgentProxyRequest`), `src/config/layers.ts` (`L154-L170`, `DEFAULT_FIELD_TYPES`, `ALLOWED_FIELD_SET`)
@@ -49,7 +49,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
     - `ArcGISMapViewer.tsx` only emits fields present in `ALLOWED_FIELD_SET` to `onLayerFieldsLoaded`.
     - Passing `{ hospitals: { PASSWORD_HASH: 'string' } }` in `body.layerSchemas` to `handleAgentProxyRequest` still blocks `PASSWORD_HASH = 'x'` with `DISALLOWED_FIELD`.
     - `validateWhereClause` uses `Object.hasOwn` (rejecting prototype properties) and rejects numeric literals on `date` fields with `SCHEMA_ERROR`.
-    - `npm.cmd run test` and `npm.cmd run eval` pass (`25/25`, `0` false allows).
+    - `pnpm run test` and `pnpm run eval` pass (`25/25`, `0` false allows).
 
 - [ ] **[RM-003] [P0] [Security] Eliminate HTML injection / XSS in ArcGIS popup inspection and stop bundling `VITE_AI_API_KEY`**
   - **Files:** `src/components/ArcGISMapViewer.tsx` (`L498-L512`, `handleInspectFeature`), `src/ai/solutionAgent.ts` (`L50-L77`, `L292-L317`, `getDefaultAIProviderConfig`, `callOpenAICompatible`), `README.md` (`L32-L34`)
@@ -58,18 +58,18 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Recommended Approach:** Use `speckit-bug-assess` → `speckit-bug-fix` → `speckit-bug-test`. Build the popup content in `handleInspectFeature` using safe DOM nodes (`document.createElement` + `textContent`) or a dedicated HTML-escaping helper so no raw HTML from feature attributes is ever parsed. Remove `readImportMetaEnv('VITE_AI_API_KEY')` from `getDefaultAIProviderConfig` (initialize `apiKey: ''` for in-memory session-only BYOK entry in `openai-compatible` mode, with a clear UI notice recommending `/api/agent` server proxy).
   - **Acceptance Criteria:**
     - `handleInspectFeature` renders `<img src=x onerror=...>` in `feature.address` or `feature.name` as inert plain text with zero HTML execution.
-    - `src/ai/solutionAgent.ts` contains zero references to `VITE_AI_API_KEY`, and `npm.cmd run build` bundles no client-side API key env variables.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test`, and `npm.cmd run build` pass.
+    - `src/ai/solutionAgent.ts` contains zero references to `VITE_AI_API_KEY`, and `pnpm run build` bundles no client-side API key env variables.
+    - `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`, and `pnpm run build` pass.
 
 - [ ] **[RM-004] [P0] [Bug] Fix `/api/agent/health` 404 route mismatch on Vercel and mount `/api/agent` middleware in `vite preview`**
   - **Files:** `src/App.tsx` (`L137-L159`, `App`), `api/agent.ts` (`L7-L9`, `GET`), `vite.config.ts` (`L17-L26`, `L63-L65`, `agentProxyPlugin`)
   - **Constitution / Graphify Link:** Principle III (Zero-API-Key & Offline-Ready Baseline); Graphify Community 26 (`agentProxy.ts`, `api/agent.ts`, `vite.config.ts`).
-  - **Evidence / Root Cause:** `App.tsx` L140 polls `fetch('/api/agent/health')` on mount to auto-detect configured server backends. While `vite.config.ts` L21 matches both `/` and `/health` in dev mode, Vercel maps `api/agent.ts` strictly to `/api/agent` (not `/api/agent/health`), causing a guaranteed 404 in production deployments so `serverHealth.available` stays `false`. Additionally, `agentProxyPlugin` in `vite.config.ts` implements `configureServer` but omits `configurePreviewServer`, breaking `/api/agent` when testing production builds via `npm.cmd run preview`.
+  - **Evidence / Root Cause:** `App.tsx` L140 polls `fetch('/api/agent/health')` on mount to auto-detect configured server backends. While `vite.config.ts` L21 matches both `/` and `/health` in dev mode, Vercel maps `api/agent.ts` strictly to `/api/agent` (not `/api/agent/health`), causing a guaranteed 404 in production deployments so `serverHealth.available` stays `false`. Additionally, `agentProxyPlugin` in `vite.config.ts` implements `configureServer` but omits `configurePreviewServer`, breaking `/api/agent` when testing production builds via `pnpm run preview`.
   - **Recommended Approach:** Use `speckit-bug-assess` → `speckit-bug-fix` → `speckit-bug-test`. Change `App.tsx` L140 to probe `GET /api/agent` (which both `api/agent.ts` `GET()` and `vite.config.ts` L21 already handle, keeping `/health` as a backward-compatible alias in Vite). Extract the Connect middleware handler in `vite.config.ts` and register it in both `configureServer` and `configurePreviewServer`.
   - **Acceptance Criteria:**
     - `App.tsx` probes `GET /api/agent` and updates `serverHealth` identically under `vite`, `vite preview`, and Vercel `api/agent.ts`.
-    - `GET /api/agent` and `POST /api/agent` both work under `npm.cmd run preview`.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run build`, and `npm.cmd run test:e2e` pass.
+    - `GET /api/agent` and `POST /api/agent` both work under `pnpm run preview`.
+    - `pnpm run lint`, `pnpm run typecheck`, `pnpm run build`, and `pnpm run test:e2e` pass.
 
 ---
 
@@ -83,7 +83,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - `handleUndo` performs zero `setState` or imperative `mapRef` calls inside a React state updater callback.
     - Applying a filter via AI updates `#where-clause-input` in `SolutionConfigurator`; clicking Undo restores layer filters, counts, basemap, and `GraphicsLayer` buffer circle/markers in sync with HUD & JSON export.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test`, and `npm.cmd run test:e2e` pass (including an E2E Undo-after-Clear-Buffer assertion).
+    - `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`, and `pnpm run test:e2e` pass (including an E2E Undo-after-Clear-Buffer assertion).
 
 - [ ] **[RM-006] [P1] [Bug] Terminate WebLLM Worker threads on unload/error, guard concurrent model switches, and surface WebLLM error/switch states in UI**
   - **Files:** `src/ai/webllmClient.ts` (`L5-L114`, `loadWebLLMEngine`, `unloadWebLLMEngine`), `src/App.tsx` (`L161-L177`, `handleLoadWebLLM`, `handleUnloadWebLLM`), `src/components/AIAssistantPanel.tsx` (`L152-L200`, `AIAssistantPanel`)
@@ -93,7 +93,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - `unloadWebLLMEngine()` and failed `loadWebLLMEngine()` calls deterministically invoke `worker.terminate()`.
     - Switching models in Tune while a different WebLLM model is loaded displays a `"Switch / Load Model"` action rather than leaving `"Loaded"` stuck on the old model, and load errors render visibly with `role="alert"`.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run test` pass with new worker-lifecycle unit tests.
+    - `pnpm run lint`, `pnpm run typecheck`, and `pnpm run test` pass with new worker-lifecycle unit tests.
 
 - [ ] **[RM-007] [P1] [Bug] Catch executor failures in `runSolutionAgent`/`App.tsx`, add provider fetch timeouts, fix `ollama` fallback error masking, and surface MapView init errors**
   - **Files:** `src/ai/solutionAgent.ts` (`L248-L415`, `L491-L686`, `callServerProxy`, `callOpenAICompatible`, `callOllamaDirect`, `runSolutionAgent`), `src/App.tsx` (`L350-L416`, `executePrompt`, `handleApproveBatch`), `src/components/ArcGISMapViewer.tsx` (`L414-L432`, `ArcGISMapViewer`)
@@ -103,7 +103,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - A rejecting executor in `runSolutionAgent` or `handleApproveBatch` produces an `overallStatus: 'error'` telemetry entry with zero unhandled promise rejections.
     - Client provider requests abort cleanly on timeout, and browser `ollama` mode preserves server proxy error messages instead of masking them with CORS errors.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run test` pass.
+    - `pnpm run lint`, `pnpm run typecheck`, and `pnpm run test` pass.
 
 - [ ] **[RM-008] [P1] [Bug] Make Playwright E2E suite portable, deterministic offline, and strict on console/page errors**
   - **Files:** `tests/e2e/app.spec.ts` (`L5-L35`, `L76-L98`, `L144-L160`), `playwright.config.ts` (`L31-L36`)
@@ -113,7 +113,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - Zero hardcoded user-home or external paths remain in `tests/e2e/app.spec.ts`, and `playwright.config.ts` selects the OS-appropriate npm command.
     - All 6 E2E tests remain 100% deterministic even when `.env.local` has live provider keys configured, and fail on any uncaught `pageerror` or `console.error`.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run test:e2e` pass cleanly.
+    - `pnpm run lint`, `pnpm run typecheck`, and `pnpm run test:e2e` pass cleanly.
 
 - [ ] **[RM-009] [P1] [Tests] Add dedicated unit test suite for `server/agentProxy.ts` and `api/agent.ts`**
   - **Files:** `server/agentProxy.ts` (`L37-L227`, `getServerProxyHealth`, `handleAgentProxyRequest`), `api/agent.ts` (`L7-L22`, `GET`, `POST`), `tests/unit/solutionAgent.test.ts` (`L241-L285`)
@@ -122,7 +122,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Recommended Approach:** Use `speckit-specify` to create `tests/unit/agentProxy.test.ts` with mocked `globalThis.fetch` (restored in `afterEach`), covering all 4 backend providers, defense-in-depth validation failures, SSRF/bounds rejection, and `api/agent.ts` `GET`/`POST` contracts.
   - **Acceptance Criteria:**
     - New `tests/unit/agentProxy.test.ts` covers `getServerProxyHealth`, `handleAgentProxyRequest` (Ollama, Gemini, Groq, OpenAI, unconfigured, HTTP errors, JSON fallback, blocked SQLi), and `api/agent.ts` `GET`/`POST`.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run test` pass with zero flaky network calls.
+    - `pnpm run lint`, `pnpm run typecheck`, and `pnpm run test` pass with zero flaky network calls.
 
 - [ ] **[RM-010] [P1] [Tests] Add unit tests for `solutionAgent.ts` live provider routing/fallback, `webllmClient.ts` lifecycle, and `promptTemplate.ts`**
   - **Files:** `src/ai/solutionAgent.ts` (`L50-L77`, `L248-L415`, `L491-L686`, `getDefaultAIProviderConfig`, `runSolutionAgent`), `src/ai/webllmClient.ts` (`L9-L146`, `isWebGPUSupported`, `loadWebLLMEngine`, `unloadWebLLMEngine`, `callWebLLM`), `src/ai/promptTemplate.ts` (`L15-L60`, `buildDefaultSystemPrompt`), `tests/unit/solutionAgent.test.ts` (`L95-L286`)
@@ -132,7 +132,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - Every `AIProviderMode` branch (`webllm`, `server-proxy`, `ollama`, `openai-compatible`, `mock`) and both `fallbackToMock` paths are unit-tested with mocked fetch/engine.
     - `webllmClient.ts` unsupported, progress, load-failure, unload/terminate, and `callWebLLM` unloaded-model error paths are verified.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run test` pass.
+    - `pnpm run lint`, `pnpm run typecheck`, and `pnpm run test` pass.
 
 - [ ] **[RM-011] [P1] [Tests] Expand `validator.test.ts` across SQL complexity caps, edge operators, prototype safety, and `parseStructuredLLMResponse` branches**
   - **Files:** `src/ai/validator.ts` (`L14-L19`, `L200-L320`, `L354-L640`, `L851-L923`, `SQL_COMPLEXITY_LIMITS`, `validateWhereClause`, `parseStructuredLLMResponse`), `tests/unit/validator.test.ts` (`L9-L200`)
@@ -141,7 +141,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Recommended Approach:** Use `speckit-specify` to expand `tests/unit/validator.test.ts` with systematic boundary and adversarial test matrices matching every branch in `SQL_COMPLEXITY_LIMITS`, `validateWhereClause`, `validateRawToolCallInput`, and `parseStructuredLLMResponse`.
   - **Acceptance Criteria:**
     - Every complexity limit in `SQL_COMPLEXITY_LIMITS`, every `ValidationErrorCode`, and all 5 output shapes in `parseStructuredLLMResponse` have explicit passing/failing assertions.
-    - `npm.cmd run test` and `npm.cmd run eval` pass with 0 regressions.
+    - `pnpm run test` and `pnpm run eval` pass with 0 regressions.
 
 ---
 
@@ -154,7 +154,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Recommended Approach:** Follow full Spec Kit SDD (`speckit-specify` → `speckit-plan` → `speckit-tasks` → `speckit-implement` → `speckit-converge`). Extract `src/ai/mockPlanner.ts`, `src/ai/providerClients.ts` (sharing pure Ollama/OpenAI response normalizers with `server/agentProxy.ts`), and `src/ai/toolExecutor.ts`, re-exporting public APIs from `src/ai/solutionAgent.ts` for backward compatibility, then run `graphify update .`.
   - **Acceptance Criteria:**
     - `src/ai/solutionAgent.ts` shrinks below ~250 LOC focused solely on orchestration, with zero duplicated Ollama/OpenAI response-parsing logic between client and server.
-    - All existing imports, `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test`, `npm.cmd run eval`, and `npm.cmd run build` pass, and `graphify update .` reflects cleaner community cohesion.
+    - All existing imports, `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`, `pnpm run eval`, and `pnpm run build` pass, and `graphify update .` reflects cleaner community cohesion.
 
 - [ ] **[RM-013] [P2] [Architecture] Split `src/ai/validator.ts` (923 LOC, cohesion `0.11`) into modular SQL parser, tool contract schemas, and LLM output parser**
   - **Files:** `src/ai/validator.ts` (`L11-L163`, `L165-L640`, `L654-L844`, `L851-L923`, `TOOL_DEFINITIONS`, `validateWhereClause`, `validateRawToolCallInput`, `parseStructuredLLMResponse`)
@@ -163,7 +163,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Recommended Approach:** Follow Spec Kit SDD (`speckit-specify` → `speckit-plan` → `speckit-tasks` → `speckit-implement` → `speckit-converge`). Split into `src/ai/toolSchemas.ts`, `src/ai/sqlWhereValidator.ts`, and `src/ai/llmResponseParser.ts`, keeping `src/ai/validator.ts` as the clean validation entrypoint & barrel re-export. Run `graphify update .`.
   - **Acceptance Criteria:**
     - Each extracted module has a single clear responsibility (<350 LOC each) and zero circular imports in Graphify.
-    - All existing imports from `src/ai/validator.ts` continue to work, and `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test`, and `npm.cmd run eval` pass.
+    - All existing imports from `src/ai/validator.ts` continue to work, and `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`, and `pnpm run eval` pass.
 
 - [ ] **[RM-014] [P2] [Architecture] Decompose `src/App.tsx` (656 LOC) and `src/components/ArcGISMapViewer.tsx` (815 LOC) to reduce Community 0 sprawl (89 nodes, cohesion `0.07`)**
   - **Files:** `src/App.tsx` (`L34-L79`, `L81-L448`, `buildSolutionConfigSnapshot`, `App`), `src/components/ArcGISMapViewer.tsx` (`L74-L148`, `L150-L723`, `ArcGISMapViewer`)
@@ -172,7 +172,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Recommended Approach:** Follow Spec Kit SDD (`speckit-specify` → `speckit-plan` → `speckit-tasks` → `speckit-implement` → `speckit-converge`). Extract `src/utils/solutionSnapshot.ts` (`buildSolutionConfigSnapshot`), a custom `src/hooks/useWorkbenchHistory.ts` (undo stack) and `src/hooks/useAgentController.ts` (provider health, WebLLM, agent execution), plus `src/gis/arcgisFactories.ts` and `src/components/SpatialResultsDrawer.tsx` from `ArcGISMapViewer.tsx`. Run `graphify update .`.
   - **Acceptance Criteria:**
     - `App.tsx` and `ArcGISMapViewer.tsx` each drop below ~400 LOC with pure GIS factory/snapshot helpers independently unit-testable without DOM/WebGL.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test`, `npm.cmd run build`, and `npm.cmd run test:e2e` pass, and Graphify Community 0 cohesion improves.
+    - `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`, `pnpm run build`, and `pnpm run test:e2e` pass, and Graphify Community 0 cohesion improves.
 
 - [ ] **[RM-015] [P2] [Tests] Configure `jsdom` React component tests for `SolutionConfigurator`, `AIAssistantPanel`, `ValidationPanel`, and `buildSolutionConfigSnapshot`**
   - **Files:** `vitest.config.ts` (`L1-L8`), `package.json` (`L36`), `src/App.tsx` (`L34-L79`, `buildSolutionConfigSnapshot`), `src/components/SolutionConfigurator.tsx` (`L36-L328`), `src/components/AIAssistantPanel.tsx` (`L47-L562`), `src/components/ValidationPanel.tsx` (`L18-L226`)
@@ -180,9 +180,9 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Evidence / Root Cause:** `vitest.config.ts` only includes `tests/unit/**/*.test.ts` with `environment: 'node'`, leaving all React component behaviors (manual SQL validation banner, radius bounds error, KPI calculation, dry-run Approve/Discard UI, provider mode switching) uncovered by fast unit tests.
   - **Recommended Approach:** Use `speckit-specify`. Update `vitest.config.ts` to include `tests/unit/**/*.test.{ts,tsx}` (using per-file `// @vitest-environment jsdom` docblocks or Vitest `environmentMatchGlobs` so Node unit tests stay fast while `.tsx` component tests use `jsdom`). Add unit tests for `buildSolutionConfigSnapshot`, `SolutionConfigurator`, `AIAssistantPanel`, and `ValidationPanel`.
   - **Acceptance Criteria:**
-    - `vitest.config.ts` runs both `.test.ts` (node) and `.test.tsx` (jsdom) suites under `npm.cmd run test`.
+    - `vitest.config.ts` runs both `.test.ts` (node) and `.test.tsx` (jsdom) suites under `pnpm run test`.
     - Component tests verify manual SQL error rendering, buffer bounds error rendering, KPI counts, provider mode defaults, and `buildSolutionConfigSnapshot` output structure.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run test` pass.
+    - `pnpm run lint`, `pnpm run typecheck`, and `pnpm run test` pass.
 
 - [ ] **[RM-016] [P2] [Bug] Validate CLI flags and multi-provider endpoints in `scripts/run-eval.ts` and add eval CLI tests**
   - **Files:** `scripts/run-eval.ts` (`L4-L49`, `parseCliFlag`, `main`), `src/ai/evalDataset.ts` (`L9-L10`, `EVAL_DATASET`), `src/ai/evalRunner.ts` (`L65-L120`, `runBenchmarkSuite`)
@@ -191,7 +191,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Recommended Approach:** Use `speckit-bug-assess` → `speckit-bug-fix` → `speckit-bug-test`. Validate `--provider=` against an explicit allowlist (exiting non-zero with usage help on invalid flags), map provider-specific default endpoints/env vars cleanly (`ollama`, `openai-compatible`, `server-proxy`, `mock`), attach `.catch()` error handling in `main()`, fix the comment in `evalDataset.ts` L10, and export a testable `parseEvalCliConfig(argv, env)` helper covered by unit tests.
   - **Acceptance Criteria:**
     - Passing `--provider=invalid` exits with code `1` and prints valid provider options instead of silently running mock mode.
-    - `npm.cmd run eval` passes (`25/25`), and new unit tests verify CLI flag parsing and provider config resolution.
+    - `pnpm run eval` passes (`25/25`), and new unit tests verify CLI flag parsing and provider config resolution.
 
 - [ ] **[RM-017] [P2] [Governance] Amend `.specify/memory/constitution.md` (`v1.1.0`) and `.agents/rules/project-harness.md` to eliminate cross-layer drift**
   - **Files:** `.specify/memory/constitution.md` (`L11-L31`), `.agents/rules/project-harness.md` (`L7-L12`), `README.md` (`L27-L43`)
@@ -205,10 +205,10 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
 - [ ] **[RM-018] [P2] [Governance] Untrack TypeScript build cache files (`*.tsbuildinfo`) from Git and add them to `.gitignore`**
   - **Files:** `.gitignore` (`L1-L6`), `tsconfig.app.tsbuildinfo` (`L1`), `tsconfig.node.tsbuildinfo` (`L1`), `.specify/memory/constitution.md` (`L18`)
   - **Constitution / Graphify Link:** Principle IV & Principle V (`constitution.md` L18); Graphify `GRAPH_REPORT.md` L6 lists `.tsbuildinfo 2` among its 7 unclassified files.
-  - **Evidence / Root Cause:** `tsconfig.app.tsbuildinfo` and `tsconfig.node.tsbuildinfo` are tracked in Git (`c424b52`) and absent from `.gitignore`, so every `npm.cmd run typecheck` (`tsc -b`) dirties the working tree and adds unclassified noise to Graphify scans.
+  - **Evidence / Root Cause:** `tsconfig.app.tsbuildinfo` and `tsconfig.node.tsbuildinfo` are tracked in Git (`c424b52`) and absent from `.gitignore`, so every `pnpm run typecheck` (`tsc -b`) dirties the working tree and adds unclassified noise to Graphify scans.
   - **Recommended Approach:** Use `speckit-bug-fix`. Add `*.tsbuildinfo` to `.gitignore`, run `git rm --cached tsconfig.app.tsbuildinfo tsconfig.node.tsbuildinfo`, mention `*.tsbuildinfo` in `constitution.md` Principle V's never-commit list, and run `graphify update .`.
   - **Acceptance Criteria:**
-    - `git ls-files *.tsbuildinfo` returns empty, and running `npm.cmd run typecheck` leaves `git status --short` clean.
+    - `git ls-files *.tsbuildinfo` returns empty, and running `pnpm run typecheck` leaves `git status --short` clean.
     - `graphify update .` no longer reports `.tsbuildinfo` under unclassified files.
 
 ---
@@ -223,7 +223,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - Pressing `ArrowRight`/`ArrowLeft` on the active Inspector tab switches tabs and moves focus; `Tab` moves directly into the active `tabpanel`.
     - `aria-live` announces concise human summaries rather than raw JSON payloads, and the spatial drawer button exposes `aria-expanded`.
-    - `npm.cmd run lint` (including `jsx-a11y`) and `npm.cmd run test:e2e` pass with zero Axe violations.
+    - `pnpm run lint` (including `jsx-a11y`) and `pnpm run test:e2e` pass with zero Axe violations.
 
 - [ ] **[RM-020] [P3] [UX/A11y] Fix viewport reflow clipping, map scale-bar/drawer overlap, and silent 24-feature truncation**
   - **Files:** `src/styles/app.css` (`L52-L58`, `L519-L550`, `L774-L796`), `src/components/ArcGISMapViewer.tsx` (`L763-L812`, `ArcGISMapViewer`)
@@ -233,7 +233,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - At `1280x600` and 200% zoom, all header, configurator, map, and assistant composer controls remain reachable without clipping.
     - When a spatial buffer drawer is open, `.map-scale-bar` remains visible and non-overlapping, and result counts >24 clearly indicate truncation with a working `"Show all"` control.
-    - `npm.cmd run lint`, `npm.cmd run build`, and `npm.cmd run test:e2e` pass.
+    - `pnpm run lint`, `pnpm run build`, and `pnpm run test:e2e` pass.
 
 - [ ] **[RM-021] [P3] [UX/A11y] Add manual buffer target-layer selector, consistent `solutionName` validation, and safe clipboard handling in `SolutionConfigurator`**
   - **Files:** `src/components/SolutionConfigurator.tsx` (`L47-L112`, `L243-L324`, `SolutionConfigurator`, `handleBufferSubmit`, `handleCopyJson`), `src/ai/validator.ts` (`L38-L57`, `GenerateSolutionConfigArgsSchema`)
@@ -243,7 +243,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - Manual buffer queries can target `'all'` or any single `LayerId`, matching `runSpatialBufferQuery` tool capabilities.
     - Invalid manual `solutionName` input (e.g., `<script>`) displays an accessible `role="alert"` error instead of exporting unvalidated names, and denied clipboard writes show a graceful fallback error instead of rejecting.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, and `npm.cmd run test` pass.
+    - `pnpm run lint`, `pnpm run typecheck`, and `pnpm run test` pass.
 
 - [ ] **[RM-022] [P3] [UX/A11y] Expand Playwright + `@axe-core/playwright` coverage across all tabs, drawers, themes, keyboard flows, and mobile breakpoints**
   - **Files:** `tests/e2e/app.spec.ts` (`L23-L35`, `L100-L160`), `src/App.tsx` (`L468-L531`, `L579-L652`)
@@ -253,7 +253,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - `@axe-core/playwright` reports `0` WCAG 2.1 AA violations across all 5 interactive UI states and mobile viewport.
     - Keyboard navigation E2E test verifies tab switching and form submission via keyboard events only.
-    - `npm.cmd run test:e2e` passes cleanly.
+    - `pnpm run test:e2e` passes cleanly.
 
 - [ ] **[RM-023] [P3] [Architecture] Add a React `ErrorBoundary` around the workbench/map and move panel inline styles to `src/styles/app.css`**
   - **Files:** `src/main.tsx` (`L1-L10`), `src/App.tsx` (`L610-L650`, `App`), `src/components/AIAssistantPanel.tsx` (`L108-L221`, `L389-L528`), `src/components/ValidationPanel.tsx` (`L132-L215`), `src/styles/app.css` (`L689-L743`)
@@ -263,7 +263,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - A simulated child render throw inside `<ArcGISMapViewer />` renders an accessible fallback alert without taking down the Configurator or AI Inspector panels (verified via a `jsdom` unit test).
     - Inline `style={{ ... }}` boilerplate in `AIAssistantPanel.tsx` and `ValidationPanel.tsx` is replaced by semantic CSS classes with zero visual regression.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test`, and `npm.cmd run build` pass.
+    - `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`, and `pnpm run build` pass.
 
 - [ ] **[RM-024] [P3] [UX/A11y] Align mode-aware system prompt presets, override warnings, and runtime schema hints across live AI providers**
   - **Files:** `src/components/AIAssistantPanel.tsx` (`L76-L106`, `L320-L341`, `AIAssistantPanel`), `src/ai/solutionAgent.ts` (`L504-L514`, `runSolutionAgent`), `src/ai/promptTemplate.ts` (`L15-L60`, `buildDefaultSystemPrompt`)
@@ -273,7 +273,7 @@ An exhaustive static audit of all 23 application, server, API, script, and test 
   - **Acceptance Criteria:**
     - `AIAssistantPanel` visually indicates active `systemPromptOverride` state and avoids silently carrying incompatible WebLLM JSON-mode overrides across provider switches without user awareness.
     - `buildDefaultSystemPrompt` accepts runtime-verified field types and is covered by unit tests in `tests/unit/promptTemplate.test.ts`.
-    - `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd run test`, and `npm.cmd run eval` pass.
+    - `pnpm run lint`, `pnpm run typecheck`, `pnpm run test`, and `pnpm run eval` pass.
 
 ---
 
@@ -283,12 +283,12 @@ Per `.specify/memory/constitution.md` Principle V and `.agents/rules/project-har
 
 ```powershell
 Set-Location C:\Users\mahdi\Documents\CascadeProjects\arcSDKexercise
-npm.cmd run lint
-npm.cmd run typecheck
-npm.cmd run test
-npm.cmd run eval
-npm.cmd run build
-npm.cmd run test:e2e
+pnpm run lint
+pnpm run typecheck
+pnpm run test
+pnpm run eval
+pnpm run build
+pnpm run test:e2e
 ```
 
 After completing code edits on any item, refresh the Graphify knowledge graph (Principle IV):
